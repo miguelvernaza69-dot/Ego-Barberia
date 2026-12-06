@@ -1,13 +1,1447 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#080808" />
-    <title>EGO | Barbería - Peluquería</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="EGO Barbería" />
+  <title>EGO | Barbería - Peluquería</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #060606;
+      --panel: #111111;
+      --panel-2: #171717;
+      --line: rgba(214, 173, 82, 0.22);
+      --gold: #d4af37;
+      --gold-2: #f0cf68;
+      --text: #f5f2ea;
+      --muted: #a39e93;
+      --danger: #ff6b6b;
+      --ok: #5cd69b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "DM Sans", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    button, input, select {
+      font-family: inherit;
+    }
+
+    .hidden { display: none !important; }
+
+    /* LOGIN */
+    .login-wrap {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: radial-gradient(circle at top, rgba(212, 175, 55, 0.14), transparent 55%), var(--bg);
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 410px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .logo {
+      width: 84px;
+      height: 84px;
+      object-fit: cover;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      margin: 0 auto 12px;
+      display: block;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .gold-text { color: var(--gold-2); }
+    .muted { color: var(--muted); font-size: 14px; }
+
+    h1 {
+      margin: 6px 0 6px;
+      font-size: 26px;
+    }
+
+    h2 {
+      margin: 4px 0 8px;
+      font-size: 22px;
+    }
+
+    h3 {
+      margin: 0;
+      font-size: 17px;
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      text-align: left;
+      margin-top: 16px;
+    }
+
+    label {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--gold);
+    }
+
+    input:disabled {
+      opacity: 0.7;
+    }
+
+    .gold-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 18px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, var(--gold), var(--gold-2));
+      color: #0b0b0b;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    .gold-button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .gold-outline {
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--gold-2);
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .text-button {
+      background: none;
+      border: none;
+      color: var(--gold-2);
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .error {
+      color: var(--danger);
+      font-size: 13px;
+      margin-top: 12px;
+      background: rgba(255, 107, 107, 0.1);
+      border: 1px solid rgba(255, 107, 107, 0.25);
+      padding: 10px 12px;
+      border-radius: 10px;
+      text-align: left;
+    }
+
+    .demo-note {
+      margin-top: 16px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* SHELL */
+    .app-shell {
+      display: grid;
+      grid-template-columns: 245px 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      background: var(--panel);
+      border-right: 1px solid var(--line);
+      padding: 22px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .side-logo {
+      width: 58px;
+      height: 58px;
+      border-radius: 14px;
+      object-fit: cover;
+      border: 1px solid var(--line);
+    }
+
+    .side-caption {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .user-chip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      border-radius: 12px;
+      background: var(--panel-2);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: rgba(212, 175, 55, 0.18);
+      color: var(--gold-2);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .user-chip small {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    nav {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    nav button {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 11px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    nav button.active, nav button:hover {
+      background: rgba(212, 175, 55, 0.12);
+      border-color: var(--line);
+      color: var(--text);
+    }
+
+    .logout {
+      margin-top: auto;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .main-content {
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      max-width: 1280px;
+      width: 100%;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .today {
+      font-size: 13px;
+      color: var(--muted);
+      background: var(--panel);
+      border: 1px solid var(--line);
+      padding: 8px 12px;
+      border-radius: 10px;
+    }
+
+    .period-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 16px;
+    }
+
+    .period-buttons {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .period-btn {
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: var(--panel-2);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .period-btn.active {
+      background: linear-gradient(135deg, var(--gold), var(--gold-2));
+      color: #0b0b0b;
+      border-color: transparent;
+    }
+
+    .notice {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(212, 175, 55, 0.12);
+      border: 1px solid var(--line);
+      font-size: 13px;
+    }
+
+    .notice button {
+      background: none;
+      border: none;
+      color: var(--text);
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .welcome-panel, .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 20px;
+    }
+
+    .welcome-panel {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+
+    .stat-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .stat-card small {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .stat-card strong {
+      font-size: 22px;
+      color: var(--gold-2);
+    }
+
+    .panel-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .form-panel {
+      max-width: 580px;
+    }
+
+    .staff-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+    }
+
+    .staff-card {
+      background: var(--panel-2);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .staff-card b {
+      font-size: 18px;
+      color: var(--gold-2);
+    }
+
+    .staff-card small {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .price-preview, .split-preview {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      background: var(--panel-2);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .price-preview {
+      grid-template-columns: 1fr auto;
+      align-items: center;
+    }
+
+    .split-preview small {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .choice-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .choice {
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: var(--panel-2);
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .choice.selected {
+      border-color: var(--gold);
+      background: rgba(212, 175, 55, 0.16);
+      color: var(--gold-2);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th, td {
+      padding: 11px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .payment-tag {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      font-size: 12px;
+    }
+
+    .icon-button {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 15px;
+    }
+
+    .icon-button:hover {
+      color: var(--danger);
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 20px;
+    }
+
+    .divider {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.08);
+      margin: 22px 0;
+    }
+
+    footer {
+      margin-top: auto;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    @media (max-width: 820px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        border-right: none;
+        border-bottom: 1px solid var(--line);
+      }
+      .main-content {
+        padding: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- PANTALLA DE ACCESO -->
+  <main id="login-view" class="login-wrap">
+    <section class="login-card">
+      <img class="logo" src="./ego-logo.webp" alt="EGO Barbería - Peluquería" onerror="this.style.display='none'" />
+      <div class="eyebrow">SISTEMA DE CONTROL Y CONTABILIDAD</div>
+      <h1>Bienvenido</h1>
+      <p class="muted">Ingresa tu código personal para continuar</p>
+      <form id="login-form" class="stack">
+        <label for="access-code">Código de acceso</label>
+        <input id="access-code" type="text" placeholder="Ej. 01 o EGO01" autocomplete="off" required />
+        <button id="login-btn" class="gold-button" type="submit">Entrar al sistema</button>
+      </form>
+      <div id="login-error" class="error hidden"></div>
+      <p class="demo-note">Conectado a Supabase · Sincronización en tiempo real</p>
+    </section>
+  </main>
+
+  <!-- APLICACIÓN PRINCIPAL -->
+  <div id="app-view" class="app-shell hidden">
+    <aside class="sidebar">
+      <img class="side-logo" src="./ego-logo.webp" alt="EGO" onerror="this.style.display='none'" />
+      <div class="side-caption">BARBERÍA · PELUQUERÍA</div>
+      <div class="user-chip">
+        <span id="user-avatar" class="avatar">M</span>
+        <div>
+          <b id="user-name">Miguel</b>
+          <small id="user-role-label">Barbero · 50%</small>
+        </div>
+      </div>
+
+      <nav>
+        <button id="nav-home" class="active" data-tab="home">Resumen</button>
+        <button id="nav-new" data-tab="new">Registrar corte</button>
+        <button id="nav-history" data-tab="history">Historial</button>
+        <button id="nav-expenses" class="hidden" data-tab="expenses">Insumos y gastos</button>
+      </nav>
+
+      <button id="logout-btn" class="logout" type="button">Cerrar sesión</button>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <div class="eyebrow">EGO / CONTROL INTERNO</div>
+          <h1 id="page-title">Panel principal</h1>
+        </div>
+        <span id="today-label" class="today"></span>
+      </header>
+
+      <section class="period-bar">
+        <div>
+          <span class="eyebrow">PERIODO DE CONSULTA</span>
+          <div id="period-range-label" class="muted">Mostrando todos los registros</div>
+        </div>
+        <div class="period-buttons" id="period-buttons">
+          <button type="button" class="period-btn" data-period="week">Semanal</button>
+          <button type="button" class="period-btn" data-period="month">Mensual</button>
+          <button type="button" class="period-btn" data-period="quarter">Trimestral</button>
+          <button type="button" class="period-btn" data-period="year">Anual</button>
+          <button type="button" class="period-btn active" data-period="all">Todo</button>
+        </div>
+      </section>
+
+      <div id="app-notice" class="notice hidden">
+        <span id="app-notice-text"></span>
+        <button id="close-notice-btn" type="button">×</button>
+      </div>
+
+      <!-- TAB RESUMEN -->
+      <section id="tab-home" class="tab-panel">
+        <div class="welcome-panel">
+          <div>
+            <span id="welcome-eyebrow" class="eyebrow gold-text">BIENVENIDO</span>
+            <h2 id="welcome-heading">Tu trabajo, tus números.</h2>
+            <p id="welcome-subtext" class="muted">Revisa tus procesos y comisiones según el periodo seleccionado.</p>
+          </div>
+        </div>
+
+        <div id="stats-grid" class="stats-grid" style="margin-top: 16px;"></div>
+
+        <div id="staff-summary-panel" class="panel hidden" style="margin-top: 16px;">
+          <div class="panel-heading">
+            <h3>Resumen por barbero (periodo seleccionado)</h3>
+          </div>
+          <div id="staff-grid" class="staff-grid"></div>
+        </div>
+
+        <div class="panel" style="margin-top: 16px;">
+          <div class="panel-heading">
+            <h3>Movimientos recientes del periodo</h3>
+            <button id="go-history-btn" class="text-button" type="button">Ver historial →</button>
+          </div>
+          <div id="recent-cuts-wrap"></div>
+        </div>
+      </section>
+
+      <!-- TAB REGISTRAR CORTE -->
+      <section id="tab-new" class="tab-panel hidden">
+        <div class="panel form-panel">
+          <div class="panel-heading">
+            <h3>Nuevo servicio</h3>
+          </div>
+          <p class="muted">El valor y la distribución se calculan automáticamente según tu perfil.</p>
+          <form id="cut-form" class="stack">
+            <label for="cut-barber-name">Barbero</label>
+            <input id="cut-barber-name" type="text" disabled />
+
+            <label for="cut-service">Servicio</label>
+            <select id="cut-service"></select>
+
+            <div class="price-preview">
+              <span>Valor del servicio</span>
+              <strong id="cut-price-preview">$ 0</strong>
+            </div>
+
+            <div class="split-preview">
+              <div>
+                <small id="cut-staff-share-label">Tú recibes</small>
+                <b id="cut-staff-share-value">$ 0</b>
+              </div>
+              <div>
+                <small>Barbería recibe</small>
+                <b id="cut-shop-share-value">$ 0</b>
+              </div>
+            </div>
+
+            <label>Forma de pago</label>
+            <div class="choice-row">
+              <button type="button" class="choice selected" data-payment="Efectivo">Efectivo</button>
+              <button type="button" class="choice" data-payment="Nequi">Nequi</button>
+            </div>
+
+            <label for="cut-date">Fecha del servicio</label>
+            <input id="cut-date" type="date" required />
+
+            <button id="save-cut-btn" class="gold-button" type="submit">+ Guardar corte</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB HISTORIAL -->
+      <section id="tab-history" class="tab-panel hidden">
+        <div class="panel">
+          <div class="panel-heading">
+            <h3>Servicios registrados</h3>
+            <button id="export-csv-btn" class="gold-outline" type="button">Exportar CSV</button>
+          </div>
+          <div id="history-cuts-wrap"></div>
+        </div>
+      </section>
+
+      <!-- TAB GASTOS (SOLO ADMIN) -->
+      <section id="tab-expenses" class="tab-panel hidden">
+        <div class="panel form-panel">
+          <div class="panel-heading">
+            <h3>Registrar insumo o gasto</h3>
+          </div>
+          <form id="expense-form" class="stack">
+            <label for="expense-name">Concepto</label>
+            <input id="expense-name" type="text" placeholder="Ej. Compra de cuchillas" required />
+
+            <label for="expense-value">Valor (COP)</label>
+            <input id="expense-value" type="number" min="1" placeholder="Ej. 25000" required />
+
+            <label for="expense-date">Fecha</label>
+            <input id="expense-date" type="date" required />
+
+            <button id="save-expense-btn" class="gold-button" type="submit">+ Guardar gasto</button>
+          </form>
+
+          <div class="divider"></div>
+          <h3 id="expenses-total-title">Gastos registrados · $ 0</h3>
+          <div id="expenses-table-wrap" style="margin-top: 12px;"></div>
+        </div>
+      </section>
+
+      <footer>
+        <span>EGO BARBERÍA · Sistema administrativo</span>
+        <span>Negro piano / Oro</span>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CONFIGURACIÓN DE SUPABASE (PEGA AQUÍ TU URL Y TU CLAVE PÚBLICA)
+    // =========================================================================
+    const SUPABASE_URL = "https://vgohabmflqukacaytfwd.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_5zUkPXvu0gJZ0RHvIIREjQ_vHMNe4oS";
+
+    const sb = window.supabase && SUPABASE_URL.startsWith("https://") && SUPABASE_PUBLISHABLE_KEY.startsWith("sb_publishable_")
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
+      : null;
+
+    const FALLBACK_STAFF = {
+      "01": { id: null, code: "01", name: "Miguel", role: "barber", rate: 0.5 },
+      "02": { id: null, code: "02", name: "Carlos", role: "barber", rate: 0.5 },
+      "03": { id: null, code: "03", name: "Diego", role: "barber", rate: 0.5 },
+      "EGO01": { id: null, code: "EGO01", name: "Frank", role: "admin", rate: 1 }
+    };
+
+    const FALLBACK_SERVICES = {
+      barber: [
+        { label: "Corte sencillo", price: 30000 },
+        { label: "Corte con barba", price: 40000 }
+      ],
+      admin: [
+        { label: "Corte sencillo", price: 35000 },
+        { label: "Corte con barba", price: 50000 }
+      ]
+    };
+
+    const money = (n) =>
+      new Intl.NumberFormat("es-CO", {
+        style: "currency",
+        currency: "COP",
+        maximumFractionDigits: 0
+      }).format(Number(n || 0));
+
+    const todayStr = () => new Date().toISOString().slice(0, 10);
+
+    function getPeriodStartDate(period) {
+      const now = new Date();
+      if (period === "all") return null;
+      if (period === "week") {
+        const d = new Date(now);
+        const day = d.getDay();
+        const diff = day === 0 ? 6 : day - 1;
+        d.setDate(d.getDate() - diff);
+        d.setHours(0, 0, 0, 0);
+        return d.toISOString().slice(0, 10);
+      }
+      if (period === "month") {
+        return new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
+      }
+      if (period === "quarter") {
+        const quarterStartMonth = Math.floor(now.getMonth() / 3) * 3;
+        return new Date(now.getFullYear(), quarterStartMonth, 1).toISOString().slice(0, 10);
+      }
+      if (period === "year") {
+        return `${now.getFullYear()}-01-01`;
+      }
+      return null;
+    }
+
+    function getPeriodLabel(period) {
+      const start = getPeriodStartDate(period);
+      if (period === "all" || !start) return "Mostrando todo el historial";
+      const names = {
+        week: "Semana actual (desde el lunes)",
+        month: "Mes actual",
+        quarter: "Trimestre actual",
+        year: "Año actual"
+      };
+      return `${names[period]} · Desde ${start}`;
+    }
+
+    function normalizeStaffMap(rows) {
+      if (!Array.isArray(rows) || rows.length === 0) return FALLBACK_STAFF;
+      const map = {};
+      for (const r of rows) {
+        const rawCode = String(r.code ?? r.codigo ?? r.pin ?? r.staff_code ?? "").trim().toUpperCase();
+        if (!rawCode) continue;
+        const rawName = String(r.name ?? r.nombre ?? r.full_name ?? "").trim() || rawCode;
+        const rawRole = String(r.role ?? r.rol ?? "barber").toLowerCase().includes("admin") ? "admin" : "barber";
+        const parsedRate = Number(r.rate ?? r.commission_rate ?? r.comision ?? r.porcentaje);
+        const rate = Number.isFinite(parsedRate) && parsedRate > 0
+          ? (parsedRate > 1 ? parsedRate / 100 : parsedRate)
+          : (rawRole === "admin" ? 1 : 0.5);
+        map[rawCode] = { id: r.id ?? null, code: rawCode, name: rawName, role: rawRole, rate };
+      }
+      return Object.keys(map).length > 0 ? map : FALLBACK_STAFF;
+    }
+
+    function normalizeServicesMap(rows) {
+      if (!Array.isArray(rows) || rows.length === 0) return FALLBACK_SERVICES;
+      const grouped = { barber: [], admin: [] };
+      for (const r of rows) {
+        const label = String(r.label ?? r.name ?? r.service_name ?? r.nombre ?? r.servicio ?? "").trim();
+        const price = Number(r.price ?? r.total_amount ?? r.precio ?? r.valor ?? 0);
+        if (!label || !price) continue;
+        const roleField = String(r.role ?? r.rol ?? r.perfil ?? "").toLowerCase();
+        const item = { label, price };
+        if (roleField.includes("admin")) grouped.admin.push(item);
+        else if (roleField.includes("barber")) grouped.barber.push(item);
+        else {
+          grouped.barber.push(item);
+          grouped.admin.push(item);
+        }
+      }
+      return {
+        barber: grouped.barber.length > 0 ? grouped.barber : FALLBACK_SERVICES.barber,
+        admin: grouped.admin.length > 0 ? grouped.admin : FALLBACK_SERVICES.admin
+      };
+    }
+
+    function normalizeCutRow(r, staffById = {}) {
+      const matchedStaff = r.staff_id && staffById[r.staff_id] ? staffById[r.staff_id] : null;
+      const price = Number(r.total_amount ?? r.price ?? r.precio ?? r.total ?? 0);
+      const explicitStaffShare = r.staff_share ?? r.comision ?? null;
+      const explicitShopShare = r.shop_share ?? r.barberia ?? null;
+      const rate = matchedStaff?.rate ?? (String(r.service_code ?? "").toUpperCase() === "EGO01" ? 1 : 0.5);
+      const staffShare = explicitStaffShare !== null ? Number(explicitStaffShare) : Math.round(price * rate);
+      const shopShare = explicitShopShare !== null ? Number(explicitShopShare) : (price - staffShare);
+
+      return {
+        id: r.id,
+        staffCode: String(r.service_code ?? r.staff_code ?? r.staffCode ?? matchedStaff?.code ?? "").toUpperCase(),
+        staffName: r.staff_name ?? r.staffName ?? r.barbero ?? matchedStaff?.name ?? "Barbero",
+        service: r.service_name ?? r.service ?? r.servicio ?? "Servicio",
+        price,
+        staffShare,
+        shopShare,
+        payment: r.payment_method ?? r.payment ?? r.pago ?? "Efectivo",
+        date: String(r.service_date ?? r.date ?? r.fecha ?? todayStr()).slice(0, 10),
+        createdAt: r.created_at ?? r.createdAt ?? new Date().toISOString()
+      };
+    }
+
+    function normalizeExpenseRow(r) {
+      return {
+        id: r.id,
+        label: r.label ?? r.concepto ?? r.name ?? r.description ?? r.descripcion ?? "",
+        amount: Number(r.amount ?? r.total_amount ?? r.valor ?? r.monto ?? 0),
+        date: String(r.expense_date ?? r.date ?? r.fecha ?? todayStr()).slice(0, 10)
+      };
+    }
+
+    const state = {
+      user: null,
+      staffMap: { ...FALLBACK_STAFF },
+      servicesMap: { ...FALLBACK_SERVICES },
+      cuts: [],
+      expenses: [],
+      tab: "home",
+      period: "all",
+      payment: "Efectivo",
+      saving: false,
+      notice: ""
+    };
+
+    const el = {
+      loginView: document.getElementById("login-view"),
+      appView: document.getElementById("app-view"),
+      loginForm: document.getElementById("login-form"),
+      accessCode: document.getElementById("access-code"),
+      loginError: document.getElementById("login-error"),
+      userAvatar: document.getElementById("user-avatar"),
+      userName: document.getElementById("user-name"),
+      userRoleLabel: document.getElementById("user-role-label"),
+      navExpenses: document.getElementById("nav-expenses"),
+      logoutBtn: document.getElementById("logout-btn"),
+      pageTitle: document.getElementById("page-title"),
+      todayLabel: document.getElementById("today-label"),
+      periodRangeLabel: document.getElementById("period-range-label"),
+      periodButtons: document.getElementById("period-buttons"),
+      appNotice: document.getElementById("app-notice"),
+      appNoticeText: document.getElementById("app-notice-text"),
+      closeNoticeBtn: document.getElementById("close-notice-btn"),
+      welcomeEyebrow: document.getElementById("welcome-eyebrow"),
+      welcomeHeading: document.getElementById("welcome-heading"),
+      welcomeSubtext: document.getElementById("welcome-subtext"),
+      statsGrid: document.getElementById("stats-grid"),
+      staffSummaryPanel: document.getElementById("staff-summary-panel"),
+      staffGrid: document.getElementById("staff-grid"),
+      recentCutsWrap: document.getElementById("recent-cuts-wrap"),
+      goHistoryBtn: document.getElementById("go-history-btn"),
+      cutForm: document.getElementById("cut-form"),
+      cutBarberName: document.getElementById("cut-barber-name"),
+      cutService: document.getElementById("cut-service"),
+      cutPricePreview: document.getElementById("cut-price-preview"),
+      cutStaffShareLabel: document.getElementById("cut-staff-share-label"),
+      cutStaffShareValue: document.getElementById("cut-staff-share-value"),
+      cutShopShareValue: document.getElementById("cut-shop-share-value"),
+      cutDate: document.getElementById("cut-date"),
+      saveCutBtn: document.getElementById("save-cut-btn"),
+      historyCutsWrap: document.getElementById("history-cuts-wrap"),
+      exportCsvBtn: document.getElementById("export-csv-btn"),
+      expenseForm: document.getElementById("expense-form"),
+      expenseName: document.getElementById("expense-name"),
+      expenseValue: document.getElementById("expense-value"),
+      expenseDate: document.getElementById("expense-date"),
+      saveExpenseBtn: document.getElementById("save-expense-btn"),
+      expensesTotalTitle: document.getElementById("expenses-total-title"),
+      expensesTableWrap: document.getElementById("expenses-table-wrap")
+    };
+
+    el.todayLabel.textContent = new Date().toLocaleDateString("es-CO", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric"
+    });
+    el.cutDate.value = todayStr();
+    el.expenseDate.value = todayStr();
+
+    function setNotice(msg) {
+      state.notice = msg || "";
+      if (!state.notice) {
+        el.appNotice.classList.add("hidden");
+        el.appNoticeText.textContent = "";
+      } else {
+        el.appNoticeText.textContent = state.notice;
+        el.appNotice.classList.remove("hidden");
+      }
+    }
+
+    function setLoginError(msg) {
+      if (!msg) {
+        el.loginError.classList.add("hidden");
+        el.loginError.textContent = "";
+      } else {
+        el.loginError.textContent = msg;
+        el.loginError.classList.remove("hidden");
+      }
+    }
+
+    function getFilteredCuts() {
+      const isAdmin = state.user?.role === "admin";
+      const startDate = getPeriodStartDate(state.period);
+      return state.cuts.filter((c) => {
+        const matchesUser = isAdmin || c.staffCode === state.user?.code || c.staffName === state.user?.name;
+        const matchesPeriod = !startDate || c.date >= startDate;
+        return matchesUser && matchesPeriod;
+      });
+    }
+
+    function getFilteredExpenses() {
+      const startDate = getPeriodStartDate(state.period);
+      return state.expenses.filter((e) => !startDate || e.date >= startDate);
+    }
+
+    function renderCutTable(rows, isAdmin, limit = null) {
+      const list = limit ? rows.slice(0, limit) : rows;
+      if (!list.length) {
+        return `<div class="empty">No hay cortes registrados en este periodo.</div>`;
+      }
+      return `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                ${isAdmin ? "<th>Barbero</th>" : ""}
+                <th>Servicio</th>
+                <th>Pago</th>
+                <th>Valor</th>
+                <th>Comisión</th>
+                ${isAdmin ? "<th></th>" : ""}
+              </tr>
+            </thead>
+            <tbody>
+              ${list.map((c) => `
+                <tr>
+                  <td>${c.date}</td>
+                  ${isAdmin ? `<td>${c.staffName}</td>` : ""}
+                  <td>${c.service}</td>
+                  <td><span class="payment-tag">${c.payment}</span></td>
+                  <td>${money(c.price)}</td>
+                  <td class="gold-text">${money(c.staffShare)}</td>
+                  ${isAdmin ? `<td><button class="icon-button" data-delete-cut="${c.id}" title="Eliminar">🗑</button></td>` : ""}
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderServiceOptions() {
+      const role = state.user?.role || "barber";
+      const list = state.servicesMap[role] || FALLBACK_SERVICES.barber;
+      el.cutService.innerHTML = list.map((s) => `<option value="${s.label}">${s.label}</option>`).join("");
+      updateCutPreview();
+    }
+
+    function updateCutPreview() {
+      if (!state.user) return;
+      const role = state.user.role || "barber";
+      const list = state.servicesMap[role] || FALLBACK_SERVICES.barber;
+      const chosen = list.find((s) => s.label === el.cutService.value) || list[0];
+      const price = Number(chosen?.price || 0);
+      const staffShare = Math.round(price * state.user.rate);
+      const shopShare = price - staffShare;
+
+      el.cutPricePreview.textContent = money(price);
+      el.cutStaffShareLabel.textContent = state.user.role === "admin"
+        ? `${state.user.name} recibe (100%)`
+        : `Tú recibes (${Math.round(state.user.rate * 100)}%)`;
+      el.cutStaffShareValue.textContent = money(staffShare);
+      el.cutShopShareValue.textContent = money(shopShare);
+    }
+
+    function renderApp() {
+      if (!state.user) {
+        el.loginView.classList.remove("hidden");
+        el.appView.classList.add("hidden");
+        return;
+      }
+
+      el.loginView.classList.add("hidden");
+      el.appView.classList.remove("hidden");
+
+      const isAdmin = state.user.role === "admin";
+      el.userAvatar.textContent = state.user.name[0].toUpperCase();
+      el.userName.textContent = state.user.name;
+      el.userRoleLabel.textContent = isAdmin
+        ? "Administrador"
+        : `Barbero · ${Math.round(state.user.rate * 100)}%`;
+      el.navExpenses.classList.toggle("hidden", !isAdmin);
+      el.cutBarberName.value = state.user.name;
+
+      const titles = {
+        home: "Panel principal",
+        new: "Registrar servicio",
+        history: "Historial de cortes",
+        expenses: "Insumos y gastos"
+      };
+      el.pageTitle.textContent = titles[state.tab] || "Panel principal";
+
+      document.querySelectorAll("nav button[data-tab]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === state.tab);
+      });
+      document.querySelectorAll(".tab-panel").forEach((panel) => {
+        panel.classList.toggle("hidden", panel.id !== `tab-${state.tab}`);
+      });
+
+      document.querySelectorAll("#period-buttons .period-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.period === state.period);
+      });
+      el.periodRangeLabel.textContent = getPeriodLabel(state.period);
+
+      const visibleCuts = getFilteredCuts();
+      const visibleExpenses = isAdmin ? getFilteredExpenses() : [];
+
+      const totalSales = visibleCuts.reduce((s, c) => s + c.price, 0);
+      const totalEarned = visibleCuts.reduce((s, c) => s + c.staffShare, 0);
+      const shopShare = visibleCuts.reduce((s, c) => s + c.shopShare, 0);
+      const expensesTotal = visibleExpenses.reduce((s, e) => s + e.amount, 0);
+
+      el.welcomeEyebrow.textContent = `BIENVENIDO, ${state.user.name.toUpperCase()}`;
+      el.welcomeHeading.textContent = isAdmin ? "Control total de tu barbería" : "Tu trabajo, tus números.";
+      el.welcomeSubtext.textContent = isAdmin
+        ? "Consulta el rendimiento de todo el equipo por semana, mes, trimestre o año y administra gastos."
+        : "Registra tus cortes y consulta tus ganancias por semana, mes, trimestre o año.";
+
+      el.statsGrid.innerHTML = `
+        <article class="stat-card">
+          <small>Ventas registradas</small>
+          <strong>${money(totalSales)}</strong>
+        </article>
+        <article class="stat-card">
+          <small>${isAdmin ? "Tu participación" : "Tu comisión"}</small>
+          <strong>${money(totalEarned)}</strong>
+        </article>
+        <article class="stat-card">
+          <small>Parte de la barbería</small>
+          <strong>${money(shopShare)}</strong>
+        </article>
+        ${isAdmin ? `
+          <article class="stat-card">
+            <small>Gastos del periodo</small>
+            <strong>${money(expensesTotal)}</strong>
+          </article>
+        ` : ""}
+      `;
+
+      el.staffSummaryPanel.classList.toggle("hidden", !isAdmin);
+      if (isAdmin) {
+        const startDate = getPeriodStartDate(state.period);
+        const periodAllCuts = state.cuts.filter((c) => !startDate || c.date >= startDate);
+        el.staffGrid.innerHTML = Object.values(state.staffMap).map((person) => {
+          const rows = periodAllCuts.filter((c) => c.staffCode === person.code || c.staffName === person.name);
+          const earned = rows.reduce((s, c) => s + c.staffShare, 0);
+          return `
+            <div class="staff-card">
+              <span>${person.role === "admin" ? "👑" : "✂️"} ${person.name}</span>
+              <b>${money(earned)}</b>
+              <small>${rows.length} servicios en el periodo</small>
+            </div>
+          `;
+        }).join("");
+      }
+
+      el.recentCutsWrap.innerHTML = renderCutTable(visibleCuts, isAdmin, 6);
+      el.historyCutsWrap.innerHTML = renderCutTable(visibleCuts, isAdmin, null);
+
+      document.querySelectorAll("[data-delete-cut]").forEach((btn) => {
+        btn.addEventListener("click", () => deleteCut(btn.dataset.deleteCut));
+      });
+
+      if (isAdmin) {
+        el.expensesTotalTitle.textContent = `Gastos del periodo · ${money(expensesTotal)}`;
+        if (!visibleExpenses.length) {
+          el.expensesTableWrap.innerHTML = `<div class="empty">No hay gastos registrados en este periodo.</div>`;
+        } else {
+          el.expensesTableWrap.innerHTML = `
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Fecha</th><th>Concepto</th><th>Valor</th><th></th></tr>
+                </thead>
+                <tbody>
+                  ${visibleExpenses.map((x) => `
+                    <tr>
+                      <td>${x.date}</td>
+                      <td>${x.label}</td>
+                      <td>${money(x.amount)}</td>
+                      <td><button class="icon-button" data-delete-expense="${x.id}" title="Eliminar">🗑</button></td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          `;
+          document.querySelectorAll("[data-delete-expense]").forEach((btn) => {
+            btn.addEventListener("click", () => deleteExpense(btn.dataset.deleteExpense));
+          });
+        }
+      }
+    }
+
+    async function loadDataFromCloud() {
+      if (!sb) {
+        setLoginError("Revisa SUPABASE_URL y SUPABASE_PUBLISHABLE_KEY dentro de index.html.");
+        return;
+      }
+      try {
+        const [staffRes, srvRes, cutsRes, expRes] = await Promise.all([
+          sb.from("staff_members").select("*"),
+          sb.from("services").select("*"),
+          sb.from("cuts").select("*"),
+          sb.from("expenses").select("*")
+        ]);
+
+        const normalizedStaff = !staffRes.error && staffRes.data
+          ? normalizeStaffMap(staffRes.data)
+          : FALLBACK_STAFF;
+        state.staffMap = normalizedStaff;
+
+        const staffById = {};
+        for (const p of Object.values(normalizedStaff)) {
+          if (p.id) staffById[p.id] = p;
+        }
+
+        if (!srvRes.error && srvRes.data) {
+          state.servicesMap = normalizeServicesMap(srvRes.data);
+        }
+
+        if (cutsRes.error) {
+          setLoginError(`Error cargando cuts: ${cutsRes.error.message}`);
+          setNotice(`Error cargando cuts: ${cutsRes.error.message}`);
+        } else {
+          setLoginError("");
+          state.cuts = (cutsRes.data || []).map((r) => normalizeCutRow(r, staffById));
+        }
+
+        if (!expRes.error && expRes.data) {
+          state.expenses = expRes.data.map(normalizeExpenseRow);
+        }
+
+        if (state.user) {
+          renderServiceOptions();
+          renderApp();
+        }
+      } catch (err) {
+        setLoginError(`Error de red con Supabase: ${err.message}`);
+        if (state.user) setNotice(`Error de red con Supabase: ${err.message}`);
+      }
+    }
+
+    function subscribeRealtime() {
+      if (!sb) return;
+      sb.channel("ego-barberia-index-realtime")
+        .on("postgres_changes", { event: "*", schema: "public", table: "cuts" }, () => loadDataFromCloud())
+        .on("postgres_changes", { event: "*", schema: "public", table: "expenses" }, () => loadDataFromCloud())
+        .subscribe();
+    }
+
+    el.loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!state.cuts.length && sb) {
+        await loadDataFromCloud();
+      }
+      const normalized = el.accessCode.value.trim().toUpperCase();
+      const person = state.staffMap[normalized];
+      if (!person) {
+        setLoginError("Código no reconocido. Revisa e inténtalo otra vez.");
+        return;
+      }
+      state.user = { ...person, code: normalized };
+      state.tab = "home";
+      el.accessCode.value = "";
+      setLoginError("");
+      setNotice("");
+      renderServiceOptions();
+      renderApp();
+    });
+
+    el.logoutBtn.addEventListener("click", () => {
+      state.user = null;
+      state.tab = "home";
+      setNotice("");
+      renderApp();
+    });
+
+    document.querySelectorAll("nav button[data-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.tab = btn.dataset.tab;
+        renderApp();
+      });
+    });
+
+    el.goHistoryBtn.addEventListener("click", () => {
+      state.tab = "history";
+      renderApp();
+    });
+
+    el.periodButtons.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-period]");
+      if (!btn) return;
+      state.period = btn.dataset.period;
+      renderApp();
+    });
+
+    document.querySelectorAll(".choice[data-payment]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.payment = btn.dataset.payment;
+        document.querySelectorAll(".choice[data-payment]").forEach((b) => {
+          b.classList.toggle("selected", b.dataset.payment === state.payment);
+        });
+      });
+    });
+
+    el.cutService.addEventListener("change", updateCutPreview);
+
+    el.cutForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!sb || !state.user || state.saving) return;
+
+      const role = state.user.role || "barber";
+      const list = state.servicesMap[role] || FALLBACK_SERVICES.barber;
+      const chosen = list.find((s) => s.label === el.cutService.value) || list[0];
+      if (!chosen) return;
+
+      const price = Number(chosen.price);
+      const staffShare = Math.round(price * state.user.rate);
+      const shopShare = price - staffShare;
+      const dateVal = el.cutDate.value || todayStr();
+
+      const payload = {
+        service_code: state.user.code,
+        service_name: chosen.label,
+        service_date: dateVal,
+        payment_method: state.payment,
+        total_amount: price,
+        ...(state.user.id ? { staff_id: state.user.id } : {})
+      };
+
+      state.saving = true;
+      el.saveCutBtn.disabled = true;
+      el.saveCutBtn.textContent = "Guardando...";
+
+      const { data: inserted, error } = await sb.from("cuts").insert([payload]).select().single();
+
+      state.saving = false;
+      el.saveCutBtn.disabled = false;
+      el.saveCutBtn.textContent = "+ Guardar corte";
+
+      if (error) {
+        setNotice(`No se pudo guardar el corte: ${error.message}`);
+        return;
+      }
+
+      const newRow = inserted
+        ? normalizeCutRow(inserted, { ...(state.user.id ? { [state.user.id]: state.user } : {}) })
+        : {
+            id: crypto.randomUUID(),
+            staffCode: state.user.code,
+            staffName: state.user.name,
+            service: chosen.label,
+            price,
+            staffShare,
+            shopShare,
+            payment: state.payment,
+            date: dateVal,
+            createdAt: new Date().toISOString()
+          };
+
+      state.cuts.unshift(newRow);
+      setNotice(`Corte guardado en la nube. ${state.user.name}: ${money(staffShare)}.`);
+      state.tab = "history";
+      renderApp();
+    });
+
+    el.expenseForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!sb || state.saving) return;
+      const labelVal = el.expenseName.value.trim();
+      const amountVal = Number(el.expenseValue.value);
+      const dateVal = el.expenseDate.value || todayStr();
+      if (!labelVal || !amountVal || amountVal <= 0) return;
+
+      state.saving = true;
+      el.saveExpenseBtn.disabled = true;
+      el.saveExpenseBtn.textContent = "Guardando...";
+
+      const { data: inserted, error } = await sb
+        .from("expenses")
+        .insert([{ label: labelVal, amount: amountVal, date: dateVal }])
+        .select()
+        .single();
+
+      state.saving = false;
+      el.saveExpenseBtn.disabled = false;
+      el.saveExpenseBtn.textContent = "+ Guardar gasto";
+
+      if (error) {
+        setNotice(`No se pudo guardar el gasto: ${error.message}`);
+        return;
+      }
+
+      const newExp = inserted
+        ? normalizeExpenseRow(inserted)
+        : { id: crypto.randomUUID(), label: labelVal, amount: amountVal, date: dateVal };
+
+      state.expenses.unshift(newExp);
+      el.expenseName.value = "";
+      el.expenseValue.value = "";
+      setNotice("Gasto registrado en la nube.");
+      renderApp();
+    });
+
+    async function deleteCut(id) {
+      if (!sb || !window.confirm("¿Eliminar este corte?")) return;
+      const { error } = await sb.from("cuts").delete().eq("id", id);
+      if (error) {
+        setNotice(`No se pudo eliminar el corte: ${error.message}`);
+        return;
+      }
+      state.cuts = state.cuts.filter((c) => String(c.id) !== String(id));
+      renderApp();
+    }
+
+    async function deleteExpense(id) {
+      if (!sb || !window.confirm("¿Eliminar este gasto?")) return;
+      const { error } = await sb.from("expenses").delete().eq("id", id);
+      if (error) {
+        setNotice(`No se pudo eliminar el gasto: ${error.message}`);
+        return;
+      }
+      state.expenses = state.expenses.filter((x) => String(x.id) !== String(id));
+      renderApp();
+    }
+
+    el.exportCsvBtn.addEventListener("click", () => {
+      const isAdmin = state.user?.role === "admin";
+      const rows = getFilteredCuts();
+      const csvLines = [
+        ["Fecha", "Barbero", "Servicio", "Total", "Pago", "Barbero recibe", "Barbería recibe"],
+        ...rows.map((c) => [c.date, c.staffName, c.service, c.price, c.payment, c.staffShare, c.shopShare])
+      ];
+      const csv = csvLines.map((r) => r.map((v) => `"${String(v).replaceAll('"', '""')}"`).join(",")).join("\n");
+      const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `ego-cortes-${state.period}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    el.closeNoticeBtn.addEventListener("click", () => setNotice(""));
+
+    loadDataFromCloud();
+    subscribeRealtime();
+  </script>
+</body>
 </html>
