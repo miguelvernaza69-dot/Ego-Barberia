@@ -7,10 +7,10 @@ import {
 import { supabase } from "./supabase";
 
 const FALLBACK_STAFF = {
-  "01": { code: "01", name: "Miguel", role: "barber", rate: 0.5 },
-  "02": { code: "02", name: "Carlos", role: "barber", rate: 0.5 },
-  "03": { code: "03", name: "Diego", role: "barber", rate: 0.5 },
-  "EGO01": { code: "EGO01", name: "Frank", role: "admin", rate: 1 }
+  "01": { id: null, code: "01", name: "Miguel", role: "barber", rate: 0.5 },
+  "02": { id: null, code: "02", name: "Carlos", role: "barber", rate: 0.5 },
+  "03": { id: null, code: "03", name: "Diego", role: "barber", rate: 0.5 },
+  "EGO01": { id: null, code: "EGO01", name: "Frank", role: "admin", rate: 1 }
 };
 
 const FALLBACK_SERVICES = {
@@ -37,17 +37,17 @@ function normalizeStaffMap(rows) {
   if (!Array.isArray(rows) || rows.length === 0) return FALLBACK_STAFF;
   const map = {};
   for (const r of rows) {
-    const rawCode = String(r.code ?? r.codigo ?? r.pin ?? "").trim().toUpperCase();
+    const rawCode = String(r.code ?? r.codigo ?? r.pin ?? r.staff_code ?? "").trim().toUpperCase();
     if (!rawCode) continue;
-    const rawName = String(r.name ?? r.nombre ?? "").trim() || rawCode;
+    const rawName = String(r.name ?? r.nombre ?? r.full_name ?? "").trim() || rawCode;
     const rawRole = String(r.role ?? r.rol ?? "barber").toLowerCase().includes("admin")
       ? "admin"
       : "barber";
-    const parsedRate = Number(r.rate ?? r.comision ?? r.porcentaje);
+    const parsedRate = Number(r.rate ?? r.commission_rate ?? r.comision ?? r.porcentaje);
     const rate = Number.isFinite(parsedRate) && parsedRate > 0
       ? (parsedRate > 1 ? parsedRate / 100 : parsedRate)
       : (rawRole === "admin" ? 1 : 0.5);
-    map[rawCode] = { code: rawCode, name: rawName, role: rawRole, rate };
+    map[rawCode] = { id: r.id ?? null, code: rawCode, name: rawName, role: rawRole, rate };
   }
   return Object.keys(map).length > 0 ? map : FALLBACK_STAFF;
 }
@@ -56,8 +56,8 @@ function normalizeServicesMap(rows) {
   if (!Array.isArray(rows) || rows.length === 0) return FALLBACK_SERVICES;
   const grouped = { barber: [], admin: [] };
   for (const r of rows) {
-    const label = String(r.label ?? r.name ?? r.nombre ?? r.servicio ?? "").trim();
-    const price = Number(r.price ?? r.precio ?? r.valor ?? 0);
+    const label = String(r.label ?? r.name ?? r.service_name ?? r.nombre ?? r.servicio ?? "").trim();
+    const price = Number(r.price ?? r.total_amount ?? r.precio ?? r.valor ?? 0);
     if (!label || !price) continue;
     const roleField = String(r.role ?? r.rol ?? r.perfil ?? "").toLowerCase();
     const item = { label, price };
@@ -76,17 +76,25 @@ function normalizeServicesMap(rows) {
   };
 }
 
-function normalizeCutRow(r) {
+function normalizeCutRow(r, staffById = {}) {
+  const matchedStaff = r.staff_id && staffById[r.staff_id] ? staffById[r.staff_id] : null;
+  const price = Number(r.total_amount ?? r.price ?? r.precio ?? r.total ?? 0);
+  const explicitStaffShare = r.staff_share ?? r.comision ?? null;
+  const explicitShopShare = r.shop_share ?? r.barberia ?? null;
+  const rate = matchedStaff?.rate ?? (String(r.service_code ?? "").toUpperCase() === "EGO01" ? 1 : 0.5);
+  const staffShare = explicitStaffShare !== null ? Number(explicitStaffShare) : Math.round(price * rate);
+  const shopShare = explicitShopShare !== null ? Number(explicitShopShare) : (price - staffShare);
+
   return {
     id: r.id,
-    staffCode: String(r.staff_code ?? r.staffCode ?? r.codigo_barbero ?? "").toUpperCase(),
-    staffName: r.staff_name ?? r.staffName ?? r.barbero ?? "",
-    service: r.service ?? r.servicio ?? "",
-    price: Number(r.price ?? r.precio ?? r.total ?? 0),
-    staffShare: Number(r.staff_share ?? r.staffShare ?? r.comision ?? 0),
-    shopShare: Number(r.shop_share ?? r.shopShare ?? r.barberia ?? 0),
-    payment: r.payment ?? r.pago ?? r.metodo_pago ?? "Efectivo",
-    date: String(r.date ?? r.fecha ?? today()).slice(0, 10),
+    staffCode: String(r.service_code ?? r.staff_code ?? r.staffCode ?? matchedStaff?.code ?? "").toUpperCase(),
+    staffName: r.staff_name ?? r.staffName ?? r.barbero ?? matchedStaff?.name ?? "Barbero",
+    service: r.service_name ?? r.service ?? r.servicio ?? "Servicio",
+    price,
+    staffShare,
+    shopShare,
+    payment: r.payment_method ?? r.payment ?? r.pago ?? "Efectivo",
+    date: String(r.service_date ?? r.date ?? r.fecha ?? today()).slice(0, 10),
     createdAt: r.created_at ?? r.createdAt ?? new Date().toISOString()
   };
 }
@@ -94,9 +102,9 @@ function normalizeCutRow(r) {
 function normalizeExpenseRow(r) {
   return {
     id: r.id,
-    label: r.label ?? r.concepto ?? r.name ?? r.descripcion ?? "",
-    amount: Number(r.amount ?? r.valor ?? r.monto ?? 0),
-    date: String(r.date ?? r.fecha ?? today()).slice(0, 10)
+    label: r.label ?? r.concepto ?? r.name ?? r.description ?? r.descripcion ?? "",
+    amount: Number(r.amount ?? r.total_amount ?? r.valor ?? r.monto ?? 0),
+    date: String(r.expense_date ?? r.date ?? r.fecha ?? today()).slice(0, 10)
   };
 }
 
@@ -127,24 +135,31 @@ export default function App() {
     try {
       const [staffRes, srvRes, cutsRes, expRes] = await Promise.all([
         supabase.from("staff_members").select("*"),
-        supabase.from("Servicios").select("*"),
-        supabase.from("Recortes").select("*").order("created_at", { ascending: false }),
-        supabase.from("Gastos").select("*").order("date", { ascending: false })
+        supabase.from("services").select("*"),
+        supabase.from("cuts").select("*"),
+        supabase.from("expenses").select("*")
       ]);
 
-      if (!staffRes.error && staffRes.data) {
-        setStaffMap(normalizeStaffMap(staffRes.data));
+      const normalizedStaff = !staffRes.error && staffRes.data
+        ? normalizeStaffMap(staffRes.data)
+        : FALLBACK_STAFF;
+      setStaffMap(normalizedStaff);
+
+      const staffById = {};
+      for (const person of Object.values(normalizedStaff)) {
+        if (person.id) staffById[person.id] = person;
       }
+
       if (!srvRes.error && srvRes.data) {
         setServicesMap(normalizeServicesMap(srvRes.data));
       }
       if (cutsRes.error) {
-        setNotice(`Error cargando Recortes: ${cutsRes.error.message}`);
+        setNotice(`Error cargando cuts: ${cutsRes.error.message}`);
       } else {
-        setCuts((cutsRes.data || []).map(normalizeCutRow));
+        setCuts((cutsRes.data || []).map((row) => normalizeCutRow(row, staffById)));
       }
       if (expRes.error) {
-        setNotice((prev) => prev || `Error cargando Gastos: ${expRes.error.message}`);
+        setNotice((prev) => prev || `Error cargando expenses: ${expRes.error.message}`);
       } else {
         setExpenses((expRes.data || []).map(normalizeExpenseRow));
       }
@@ -161,10 +176,10 @@ export default function App() {
 
     const channel = supabase
       .channel("ego-barberia-realtime")
-      .on("postgres_changes", { event: "*", schema: "public", table: "Recortes" }, () => {
+      .on("postgres_changes", { event: "*", schema: "public", table: "cuts" }, () => {
         loadAllData();
       })
-      .on("postgres_changes", { event: "*", schema: "public", table: "Gastos" }, () => {
+      .on("postgres_changes", { event: "*", schema: "public", table: "expenses" }, () => {
         loadAllData();
       })
       .subscribe();
@@ -184,7 +199,7 @@ export default function App() {
   }, [services, service]);
 
   const visibleCuts = useMemo(
-    () => (isAdmin ? cuts : cuts.filter((c) => c.staffCode === user?.code)),
+    () => (isAdmin ? cuts : cuts.filter((c) => c.staffCode === user?.code || c.staffName === user?.name)),
     [cuts, isAdmin, user]
   );
 
@@ -216,23 +231,37 @@ export default function App() {
     const staffShare = Math.round(chosen.price * user.rate);
     const shopShareForCut = chosen.price - staffShare;
 
-    const payload = {
-      staff_code: user.code,
-      staff_name: user.name,
-      service: chosen.label,
-      price: chosen.price,
-      staff_share: staffShare,
-      shop_share: shopShareForCut,
-      payment,
-      date
+    const basePayload = {
+      service_code: user.code,
+      service_name: chosen.label,
+      service_date: date,
+      payment_method: payment,
+      total_amount: chosen.price,
+      ...(user.id ? { staff_id: user.id } : {})
     };
 
     setSaving(true);
-    const { data: inserted, error } = await supabase
-      .from("Recortes")
-      .insert([payload])
+    let { data: inserted, error } = await supabase
+      .from("cuts")
+      .insert([basePayload])
       .select()
       .single();
+
+    if (error && /column|schema cache/i.test(error.message || "")) {
+      const altPayload = {
+        staff_code: user.code,
+        staff_name: user.name,
+        service: chosen.label,
+        price: chosen.price,
+        staff_share: staffShare,
+        shop_share: shopShareForCut,
+        payment,
+        date
+      };
+      const retry = await supabase.from("cuts").insert([altPayload]).select().single();
+      inserted = retry.data;
+      error = retry.error;
+    }
     setSaving(false);
 
     if (error) {
@@ -240,7 +269,21 @@ export default function App() {
       return;
     }
 
-    const newRow = inserted ? normalizeCutRow(inserted) : { ...payload, id: crypto.randomUUID(), staffCode: payload.staff_code, staffName: payload.staff_name, staffShare, shopShare: shopShareForCut };
+    const newRow = inserted
+      ? normalizeCutRow(inserted, { ...(user.id ? { [user.id]: user } : {}) })
+      : {
+          id: crypto.randomUUID(),
+          staffCode: user.code,
+          staffName: user.name,
+          service: chosen.label,
+          price: chosen.price,
+          staffShare,
+          shopShare: shopShareForCut,
+          payment,
+          date,
+          createdAt: new Date().toISOString()
+        };
+
     setCuts((prev) => [newRow, ...prev]);
     setNotice(`Corte guardado en Supabase. ${user.name}: ${money(staffShare)}.`);
     setTab("history");
@@ -252,18 +295,22 @@ export default function App() {
     const amount = Number(expenseValue);
     if (!expenseName.trim() || !amount || amount <= 0) return;
 
-    const payload = {
-      label: expenseName.trim(),
-      amount,
-      date
-    };
-
     setSaving(true);
-    const { data: inserted, error } = await supabase
-      .from("Gastos")
-      .insert([payload])
+    let { data: inserted, error } = await supabase
+      .from("expenses")
+      .insert([{ label: expenseName.trim(), amount, date }])
       .select()
       .single();
+
+    if (error && /column|schema cache/i.test(error.message || "")) {
+      const retry = await supabase
+        .from("expenses")
+        .insert([{ concepto: expenseName.trim(), valor: amount, fecha: date }])
+        .select()
+        .single();
+      inserted = retry.data;
+      error = retry.error;
+    }
     setSaving(false);
 
     if (error) {
@@ -271,7 +318,9 @@ export default function App() {
       return;
     }
 
-    const newExp = inserted ? normalizeExpenseRow(inserted) : { ...payload, id: crypto.randomUUID() };
+    const newExp = inserted
+      ? normalizeExpenseRow(inserted)
+      : { id: crypto.randomUUID(), label: expenseName.trim(), amount, date };
     setExpenses((prev) => [newExp, ...prev]);
     setExpenseName("");
     setExpenseValue("");
@@ -280,7 +329,7 @@ export default function App() {
 
   async function removeCut(id) {
     if (!supabase || !window.confirm("¿Eliminar este corte?")) return;
-    const { error } = await supabase.from("Recortes").delete().eq("id", id);
+    const { error } = await supabase.from("cuts").delete().eq("id", id);
     if (error) {
       setNotice(`No se pudo eliminar el corte: ${error.message}`);
       return;
@@ -290,7 +339,7 @@ export default function App() {
 
   async function removeExpense(id) {
     if (!supabase || !window.confirm("¿Eliminar este gasto?")) return;
-    const { error } = await supabase.from("Gastos").delete().eq("id", id);
+    const { error } = await supabase.from("expenses").delete().eq("id", id);
     if (error) {
       setNotice(`No se pudo eliminar el gasto: ${error.message}`);
       return;
